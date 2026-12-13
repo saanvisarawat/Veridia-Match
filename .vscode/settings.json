@@ -1,0 +1,9 @@
+{
+  "python.testing.pytestEnabled": true,
+  "python.testing.pytestArgs": ["tests"],
+  "python.analysis.extraPaths": ["src"],
+  "terminal.integrated.env.linux": { "PYTHONPATH": "src" },
+  "terminal.integrated.env.osx": { "PYTHONPATH": "src" },
+  "terminal.integrated.env.windows": { "PYTHONPATH": "src" },
+  "files.exclude": { "**/__pycache__": true, "**/.pytest_cache": true }
+}

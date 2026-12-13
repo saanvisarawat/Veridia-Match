@@ -1,0 +1,4 @@
+[
+ {"label": "buyer-A", "materials": "aluminium", "processes": "CNC machining", "certifications": "ISO 9001", "quantity": 1000, "max_lead_weeks": 6},
+ {"label": "buyer-B", "materials": "stainless steel", "processes": "sheet metal", "certifications": "ISO 9001", "quantity": 1500, "max_lead_weeks": 6}
+]

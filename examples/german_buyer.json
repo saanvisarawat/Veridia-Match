@@ -1,0 +1,3 @@
+{"label": "german-buyer", "materials": "aluminium", "processes": "CNC machining",
+ "certifications": "ISO 9001", "quantity": 3000, "batches_per_month": 1,
+ "max_lead_weeks": 8, "horizon_months": 12, "priority": "balanced"}
