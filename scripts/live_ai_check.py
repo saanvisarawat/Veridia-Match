@@ -1,6 +1,4 @@
-"""Run the AI features ONCE against a real model and print what happened.
-
-    pip install anthropic
+""" pip install anthropic
     set ANTHROPIC_API_KEY=...        (cmd)      export ANTHROPIC_API_KEY=...   (mac/linux)
     python scripts/live_ai_check.py | tee logs/live_ai_check.log
 
