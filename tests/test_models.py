@@ -81,3 +81,24 @@ def test_replace_revalidates():
     with pytest.raises(InvalidRequirement):
         r.replace(quantity=-1)
     assert not math.isnan(r.monthly_need)
+
+
+@pytest.mark.parametrize("bad", [[], {}, [1], {"a": 1}, None, 5, True, "fastest", ""])
+def test_priority_of_any_type_gives_a_validation_error_not_a_crash(bad):
+    with pytest.raises(InvalidRequirement) as e:
+        Requirement.from_dict({**OK, "priority": bad})
+    assert "priority" in fields(e)
+
+
+WEIRD = [None, True, False, 0, -1, 1e308, float("nan"), "", "x" * 500, [], {}, [[]], {"a": 1}, [None], ["aluminium", 5], 2 ** 80]
+
+
+@pytest.mark.parametrize("field", ["materials", "processes", "certifications", "quantity", "batches_per_month", "max_lead_weeks",
+                                   "horizon_months", "priority", "top_n", "as_of", "label"])
+def test_no_field_can_make_validation_raise_anything_but_invalidrequirement(field):
+    """Fuzz: every field x 16 odd values. Valid or InvalidRequirement; never TypeError, ValueError, OverflowError..."""
+    for v in WEIRD:
+        try:
+            Requirement.from_dict({**OK, field: v})
+        except InvalidRequirement:
+            pass

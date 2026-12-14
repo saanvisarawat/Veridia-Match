@@ -1,4 +1,6 @@
-""" pip install anthropic
+"""Run the AI features ONCE against a real model and print what happened.
+
+    pip install anthropic
     set ANTHROPIC_API_KEY=...        (cmd)      export ANTHROPIC_API_KEY=...   (mac/linux)
     python scripts/live_ai_check.py | tee logs/live_ai_check.log
 
@@ -46,7 +48,7 @@ def main():
             print(f"   rules read it as: {rules['interpretation'][0]}")
         print(f"   as_of used: {a.as_of} (must be the pinned default, whatever the text says)")
         res = match(a, ds)
-        n = narrate(res, client)
+        n = narrate(res, client, ds)
         print(f"   summary source: {n['source']}" + (f"  ({n['note']})" if n.get("note") else ""))
         print(f"   {n['text'][:300]}")
     print(f"\nAI and rule parser agreed on {agree} of {len(MESSAGES)} messages.")

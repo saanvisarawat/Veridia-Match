@@ -188,7 +188,7 @@ class Requirement:
         top_n = _num(data.get("top_n", config.DEFAULT_TOP_N), "top_n", 1, 50, issues)
 
         priority = data.get("priority", "balanced")
-        if priority not in config.WEIGHTS:
+        if not isinstance(priority, str) or priority not in config.WEIGHTS:   # str check first: lists/dicts are unhashable
             issues.append({"field": "priority", "problem": f"{str(priority)[:30]!r} is not a priority", "hint": f"use one of {', '.join(config.WEIGHTS)}"})
 
         as_of = data.get("as_of", config.DEFAULT_AS_OF)

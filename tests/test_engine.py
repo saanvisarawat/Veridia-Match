@@ -89,7 +89,7 @@ def test_unknown_lead_time_is_never_silently_matched_to_a_deadline(make_ds):
 
 def test_real_data_unknown_lead_times_surface_for_confirmation(ds):
     res = match(Requirement.from_dict({"materials": "titanium", "processes": "welding", "certifications": "ISO 9001", "quantity": 500, "max_lead_weeks": 52}), ds)
-    flagged = [n for n in res["needs_confirmation"] if n["unverified"] == ["lead time not on file"]]
+    flagged = [n for n in res["needs_confirmation"] if any("lead time" in u for u in n["unverified"])]
     assert [n["id"] for n in flagged] == ["VM1726"] and "VM1726" not in ids(res)
 
 
@@ -170,3 +170,27 @@ def test_exact_ties_are_broken_by_id_not_by_file_order(make_ds, tmp_path):
     r = Requirement.from_dict({"materials": "aluminium", "processes": "CNC milling", "quantity": 100})
     assert ids(match(r, make_ds(*rows))) == ["T1", "T2", "T3"]
     assert ids(match(r, load_dataset(write_csv(tmp_path / "rev.csv", rows[::-1])))) == ["T1", "T2", "T3"]
+
+
+# ---------------------------------------------------------------- unknown lead time + certificate (review finding)
+def test_unknown_lead_time_with_required_certificate_is_not_a_confirmed_match(make_ds):
+    """Certificate valid until 20 Dec, lead time unknown, NO deadline: must not be reported as valid at 'delivery today'."""
+    d = make_ds(dict(manufacturer_id="U", certification_expiry="2026-12-20", lead_time_weeks=""),
+                dict(manufacturer_id="K", certification_expiry="2028-01-01", lead_time_weeks="4"))
+    r = Requirement.from_dict({"materials": "aluminium", "processes": "CNC milling", "certifications": "ISO 9001", "quantity": 100})
+    res = match(r, d)
+    assert ids(res) == ["K"]
+    assert [n["id"] for n in res["needs_confirmation"]] == ["U"]
+    assert "cannot confirm it covers delivery" in res["needs_confirmation"][0]["unverified"][0]
+
+
+def test_unknown_lead_time_and_already_expired_certificate_is_a_certain_failure(make_ds):
+    d = make_ds(dict(manufacturer_id="X", certification_expiry="2026-12-01", lead_time_weeks=""))
+    res = match(Requirement.from_dict({"materials": "aluminium", "processes": "CNC milling", "certifications": "ISO 9001", "quantity": 100}), d)
+    assert ids(res) == [] and res["needs_confirmation"] == [] and [n["id"] for n in res["near_misses"]] == ["X"]
+
+
+def test_unknown_lead_time_without_certificate_requirement_is_listed_with_no_invented_delivery_date(make_ds):
+    d = make_ds(dict(manufacturer_id="U", lead_time_weeks=""))
+    res = match(Requirement.from_dict({"materials": "aluminium", "processes": "CNC milling", "quantity": 100}), d)
+    assert ids(res) == ["U"] and res["matches"][0]["delivery_by"] is None

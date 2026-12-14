@@ -171,8 +171,21 @@ def _numbers(s: str) -> set[str]:
     return {n.replace(",", "") for n in re.findall(r"\d[\d,]*(?:\.\d+)?", s)}
 
 
-def narrate(result: dict, client=None) -> dict:
-    """AI-written paragraph, accepted only if every number in it appears in the result."""
+_ABSOLUTES = re.compile(r"guarantee|definitely|certainly|risk[- ]free|no risk|best in (the )?(country|india|world|market)", re.I)
+
+
+def _outside_names(text: str, facts: str, known: set[str]) -> list[str]:
+    """Manufacturer names or cities from the dataset that appear in `text` but are not in the result."""
+    return [n for n in known if n in text and n not in facts]
+
+
+def narrate(result: dict, client=None, ds=None) -> dict:
+    """AI-written paragraph. It is used only if ALL of these hold, otherwise a plain template is used:
+      * every number in it appears in the result;
+      * it names the top match;
+      * it names no manufacturer or city from the dataset that is not in the result;
+      * it makes no absolute promises ("guaranteed", "risk-free");
+      * it is short."""
     fallback = template_narrative(result)
     if client is None or not result["matches"]:
         return {"text": fallback, "source": "template"}
@@ -184,9 +197,20 @@ def narrate(result: dict, client=None) -> dict:
                    "Do not add any number, name or claim that is not in the JSON. Mention warnings.",
             messages=[{"role": "user", "content": facts}])
         text = "".join(getattr(b, "text", "") for b in resp.content).strip()
-    except Exception:
-        return {"text": fallback, "source": "template"}
-    allowed = _numbers(facts)
-    if not text or len(text.split()) > 130 or not _numbers(text) <= allowed or result["matches"][0]["name"] not in text:
-        return {"text": fallback, "source": "template", "note": "AI text rejected by number check"}
+    except Exception as e:  # keep the reason visible: a silently dead AI path is worse than an error
+        return {"text": fallback, "source": "template", "note": f"AI call failed ({type(e).__name__}); template used"}
+    known = {m.name for m in ds.manufacturers} | {m.city for m in ds.manufacturers if len(m.city) > 3} if ds else set()
+    problems = []
+    if not text or len(text.split()) > 130:
+        problems.append("empty or too long")
+    if not _numbers(text) <= _numbers(facts):
+        problems.append("number not in the results")
+    if result["matches"][0]["name"] not in text:
+        problems.append("top match not named")
+    if _outside_names(text, facts, known):
+        problems.append("names a manufacturer or city that is not in the results")
+    if _ABSOLUTES.search(text):
+        problems.append("makes an absolute promise")
+    if problems:
+        return {"text": fallback, "source": "template", "note": "AI text rejected: " + "; ".join(problems)}
     return {"text": text, "source": "ai"}

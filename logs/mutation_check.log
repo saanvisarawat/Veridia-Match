@@ -1,0 +1,14 @@
+caught          certificate must cover delivery date (< becomes >)  ->  FAILED tests/test_contention.py::test_
+caught          deadline check off by one (> becomes >=)  ->  FAILED tests/test_contention.py::test_buyer_b_ha
+caught          unknown lead time silently passes  ->  FAILED tests/test_engine.py::test_unknown_lead_time_is_
+caught          capacity rule removed  ->  FAILED tests/test_data.py::test_capacity_below_minimum_order_is_fla
+caught          tie-break by id removed (non-deterministic order)  ->  FAILED tests/test_engine.py::test_exact
+caught          invalid on-time % trusted as-is  ->  FAILED tests/test_data.py::test_impossible_on_time_pct_is
+caught          reused IDs not made unique  ->  FAILED tests/test_data.py::test_reused_ids_are_kept_but_made_u
+caught          live coordination switched off  ->  FAILED tests/test_server.py::test_separate_calls_are_coord
+caught          dataset version missing from answers  ->  FAILED tests/test_server.py::test_every_answer_names
+caught          expired live requests never forgotten  ->  FAILED tests/test_server.py::test_active_requests_e
+caught          priority type check removed (list -> HTTP 500)  ->  FAILED tests/test_models.py::test_priority
+caught          unknown lead time + certificate counted as confirmed  ->  FAILED tests/test_contention.py::tes
+caught          web page path /ask not coordinated  ->  FAILED tests/test_server.py::test_the_web_page_path_as
+caught          AI summary may name unrelated manufacturers  ->  FAILED tests/test_intake.py::test_narration_r

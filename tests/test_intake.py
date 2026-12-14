@@ -95,3 +95,24 @@ def test_narration_rejects_invented_numbers(ds):
     lie = f"{res['matches'][0]['name']} delivers in 1 week with 99.99% on-time performance and 777 certifications."
     n = narrate(res, FakeClient(lie))
     assert n["source"] == "template" and "rejected" in n["note"]
+
+
+def test_narration_rejects_a_manufacturer_that_is_not_in_the_results(ds):
+    res = match(understand(TEXT)["requirement"], ds)
+    shown = {m["name"] for m in res["matches"]}
+    other = next(m.name for m in ds.manufacturers if m.name not in shown)
+    text = f"{res['matches'][0]['name']} is a good choice, and {other} is also excellent."
+    n = narrate(res, FakeClient(text), ds)
+    assert n["source"] == "template" and "not in the results" in n["note"]
+
+
+def test_narration_rejects_absolute_promises(ds):
+    res = match(understand(TEXT)["requirement"], ds)
+    n = narrate(res, FakeClient(f"{res['matches'][0]['name']} is guaranteed to deliver on time."), ds)
+    assert n["source"] == "template" and "absolute promise" in n["note"]
+
+
+def test_narration_failure_is_visible_not_silent(ds):
+    res = match(understand(TEXT)["requirement"], ds)
+    n = narrate(res, FakeClient(boom=True), ds)
+    assert n["source"] == "template" and "AI call failed (TimeoutError)" in n["note"]

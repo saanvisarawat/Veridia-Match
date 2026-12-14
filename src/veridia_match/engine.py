@@ -42,7 +42,7 @@ class Match:
     factors: list[dict]
     why: list[str]
     warnings: list[str]
-    delivery: date
+    delivery: date | None          # None when the manufacturer's lead time is unknown
     rank: int = 0
     notes: list[str] = field(default_factory=list)  # coordination notes (contention)
 
@@ -75,8 +75,9 @@ def _clamp(x: float) -> float:
     return 0.0 if x < 0 else 1.0 if x > 1 else x
 
 
-def delivery_date(m: Manufacturer, req: Requirement) -> date:
-    return req.as_of + timedelta(weeks=m.lead_weeks or 0)
+def delivery_date(m: Manufacturer, req: Requirement) -> date | None:
+    """as_of + lead time, or None when the lead time is unknown (we never pretend it is 0 weeks)."""
+    return None if m.lead_weeks is None else req.as_of + timedelta(weeks=m.lead_weeks)
 
 
 # --- hard rules --------------------------------------------------------------------
@@ -93,11 +94,15 @@ def evaluate(m: Manufacturer, req: Requirement) -> list[Failure]:
             f.append(Failure("cert_held", f"does not hold {', '.join(missing)}"))
         elif m.cert_expiry is None:
             f.append(Failure("cert_valid", "certificate expiry date not on file", unknown=True))
+        elif m.cert_expiry < req.as_of:
+            f.append(Failure("cert_valid", f"certificate expired {m.cert_expiry}"))
+        elif m.lead_weeks is None:
+            # Valid today, but we cannot say whether it is still valid on a delivery date we do not know.
+            f.append(Failure("cert_valid", f"certificate valid until {m.cert_expiry}, but with no lead time on file we cannot confirm it covers delivery", unknown=True))
         else:
             d = delivery_date(m, req)
             if m.cert_expiry < d:
-                verb = "expired" if m.cert_expiry < req.as_of else "expires"
-                f.append(Failure("cert_valid", f"certificate {verb} {m.cert_expiry}, before delivery ({d})"))
+                f.append(Failure("cert_valid", f"certificate expires {m.cert_expiry}, before delivery ({d})"))
     if req.max_lead_weeks is not None:
         if m.lead_weeks is None:
             f.append(Failure("lead_time", "lead time not on file", unknown=True))
@@ -134,7 +139,7 @@ def score(m: Manufacturer, req: Requirement) -> Match:
     tag = "" if m.on_time_source == "reported" else " (estimated from rating " + m.rating + ")"
     why.append(f"On-time delivery {m.on_time:.1f}%{tag}, rating {m.rating}." if m.on_time is not None else "On-time delivery unknown.")
 
-    if req.certifications and m.cert_expiry:
+    if req.certifications and m.cert_expiry and d is not None:
         runway = months_between(d, m.cert_expiry)
         factors.append({"name": "cert_runway", "value": _clamp(runway / req.horizon_months)})
         why.append(f"{', '.join(req.certifications)} valid until {m.cert_expiry} ({runway:.0f} months after delivery).")
@@ -226,7 +231,7 @@ def _card(mt: Match) -> dict:
     return {
         "rank": mt.rank, "id": m.uid, "source_id": m.source_id, "name": m.name,
         "location": f"{m.city}, {m.state}", "score": mt.score,
-        "lead_weeks": m.lead_weeks, "delivery_by": mt.delivery.isoformat(),
+        "lead_weeks": m.lead_weeks, "delivery_by": mt.delivery.isoformat() if mt.delivery else None,
         "on_time_pct": m.on_time, "on_time_source": m.on_time_source,
         "capacity_per_month": m.capacity, "order_range": [m.min_qty, m.max_qty],
         "certifications": list(m.certifications),

@@ -23,16 +23,21 @@ Findings worth knowing: the shortlist is stable when the scoring weights are sha
 random perturbations) but the single #1 pick is not (it flips in 38-74% of trials), so treat the result as a
 shortlist, not a winner. Full output: `logs/09_weight_sensitivity.log`.
 
-## Run it in 60 seconds
+## Setup (once), then run it in 60 seconds
+```bash
+git clone <this repo> && cd veridia-match
+python -m pip install -e .          # makes `python -m veridia_match` work from anywhere (no other dependencies)
+```
 ```bash
 python -m veridia_match ask "3000 aluminium CNC parts a month, ISO 9001, within 6 weeks"   # plain English
 python -m veridia_match match --material aluminium --process "CNC machining" --cert "ISO 9001" --qty 3000 --weeks 6
 python -m veridia_match match-many examples/buyers_ab.json      # two buyers at once
 python -m veridia_match serve                                    # web page at http://127.0.0.1:8000
 python -m veridia_match quality                                  # what was wrong with the data
-python -m pytest -q                                              # 97 tests (pip install pytest)
+python -m pip install pytest && python -m pytest -q              # 133 tests
 ```
-(Run from the repo root. In VS Code: Terminal > Run Task... has ready-made buttons for tests, the web UI and both demos.)
+Without installing: set `PYTHONPATH=src` first (macOS/Linux: `export PYTHONPATH=src`; Windows cmd: `set PYTHONPATH=src`;
+PowerShell: `$env:PYTHONPATH="src"`). `pip install -e .` must be the editable form so the program can find `data/`.
 
 ## How to read a result
 | Part | Meaning |
@@ -69,8 +74,11 @@ reproducible. Every answer states the date it used.
 ## Several buyers calling separately
 `match-many` / `POST /match-many` coordinate buyers sent together. For buyers who call `POST /match` one by one, add an explicit
 `label`: the request is remembered for 15 minutes (in memory only), matched against the other live labelled requests, and
-the answer lists `coordination` and `provenance.coordinated_with`. Without a label the answer is pure and never depends on anyone
-else. Re-sending a label replaces the old request (change of mind). Nothing is locked or reserved. Labels must be unique per buyer.
+the answer lists `coordination` and `provenance.coordinated_with`. The web page adds an anonymous label per browser tab, so people
+using it at the same time are coordinated too. Without a label the answer is pure and never depends on anyone
+else. Re-sending a label replaces the old request (change of mind). Each answer is computed from one consistent snapshot of the live buyers, so two buyers arriving at the same instant are handled as if
+one came just before the other: the later one sees the earlier one, and the earlier one sees the later one the next time it asks.
+This is advice, not a guaranteed allocation: nothing is locked or reserved. Labels must be unique per buyer.
 
 ## AI (optional, off unless `ANTHROPIC_API_KEY` is set)
 1. Plain-English intake (`ask`, web page): model output is untrusted, unknown fields are dropped, then it passes the same validator; always echoes "I understood ...".
@@ -81,8 +89,8 @@ Both fall back to deterministic code. Key comes from the environment only (see `
 ## Layout
 ```
 src/veridia_match/  config.py vocab.py models.py data.py engine.py contention.py active.py intake.py server.py cli.py
-tests/              97 tests (data, validation, rules vs independent oracle, two buyers, AI guard rails, live server + concurrency)
-scripts/            mutation_check.sh (breaks the code 10 ways; tests must catch each)
+tests/              133 tests (data, validation, rules vs independent oracle, two buyers, AI guard rails, live server + concurrency)
+scripts/            mutation_check.sh (breaks the code 14 ways; tests must catch each)
                     sensitivity.py (are the rankings stable if the weights change?)
                     live_ai_check.py (run the AI features once against a real model; needs your key)
 logs/               captured output of every command above

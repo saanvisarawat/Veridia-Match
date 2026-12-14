@@ -61,3 +61,12 @@ def test_missing_columns_and_file_give_clear_errors(tmp_path):
         load_dataset(bad)
     with pytest.raises(DatasetError, match="not found"):
         load_dataset(tmp_path / "nope.csv")
+
+
+def test_capacity_below_minimum_order_is_flagged_and_can_never_match(ds):
+    flagged = [m for m in ds.manufacturers if "CAPACITY_BELOW_MOQ" in m.flags]
+    assert len(flagged) == 13 and ds.quality["issues"]["CAPACITY_BELOW_MOQ"]["count"] == 13
+    from veridia_match import Requirement, run
+    for q in (100, 1500, 2000, 3000):
+        out = run(Requirement.from_dict({"materials": "aluminium", "processes": "CNC machining", "quantity": q, "top_n": 50}), ds)
+        assert not {x.m.uid for x in out.passing} & {m.uid for m in flagged}

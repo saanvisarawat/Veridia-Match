@@ -41,6 +41,19 @@ class ActiveBook:
                 del self._items[next(iter(self._items))]
             return [r for _, r in self._items.values()]
 
+    def coordinate(self, req: Requirement, fn):
+        """submit() and fn(live_requests) under one lock, so each answer is computed from a single,
+        consistent snapshot. Two simultaneous buyers are therefore handled as if one arrived just
+        before the other: the later one sees the earlier one; the earlier one sees the later one the
+        next time it asks. (Nothing is reserved either way.)"""
+        with self._lock:
+            self._purge()
+            self._items.pop(req.label, None)
+            self._items[req.label] = (self.clock() + self.ttl, req)
+            while len(self._items) > self.cap:
+                del self._items[next(iter(self._items))]
+            return fn([r for _, r in self._items.values()])
+
     def labels(self) -> list[str]:
         with self._lock:
             self._purge()

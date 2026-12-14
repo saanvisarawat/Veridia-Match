@@ -168,3 +168,32 @@ def test_many_labelled_buyers_at_once_never_crash_and_stay_consistent(ds):
         assert final["coordination"][0]["manufacturer_id"] == "VM1006" and final["coordination"][0]["deferred"] == ["live-A"]
     finally:
         httpd.shutdown()
+
+
+# ---------------------------------------------------------------- review findings: web page path, crashes
+@pytest.mark.parametrize("field", ["priority", "quantity", "materials", "as_of", "top_n", "label", "max_lead_weeks"])
+def test_odd_json_values_never_give_http_500(url, field):
+    for v in [[], {}, None, True, "x" * 300, [[]], {"a": [1]}, 1e308]:
+        status, body = call(url, "/match", {**BUYER, field: v})
+        assert status in (200, 422), (field, v, status, body)
+
+
+def test_the_web_page_path_ask_is_coordinated_too(ds):
+    from veridia_match.active import ActiveBook
+    httpd, u = fresh_server(ds, ActiveBook())
+    try:
+        a = call(u, "/ask", {"text": "1000 aluminium CNC parts, ISO 9001, within 6 weeks", "label": "tab-A"})[1]
+        b = call(u, "/ask", {"text": "1500 stainless steel sheet metal parts, ISO 9001, within 6 weeks", "label": "tab-B"})[1]
+        assert a["result"]["provenance"]["coordinated_with"] == []
+        assert b["result"]["provenance"]["coordinated_with"] == ["tab-A"]
+        assert b["result"]["coordination"][0]["manufacturer_id"] == "VM1006" and b["result"]["coordination"][0]["awarded_to"] == ["tab-B"]
+        pure = call(u, "/ask", {"text": "1500 stainless steel sheet metal parts, ISO 9001, within 6 weeks"})[1]
+        assert pure["result"]["provenance"]["coordinated_with"] == []                 # no label: pure
+    finally:
+        httpd.shutdown()
+
+
+def test_the_web_page_shows_the_score_breakdown_confirmations_misses_and_coordination():
+    from veridia_match.server import PAGE
+    for needle in ("score_breakdown", "needs_confirmation", "near_misses", "coordination", "dataset_sha", "label:label"):
+        assert needle in PAGE

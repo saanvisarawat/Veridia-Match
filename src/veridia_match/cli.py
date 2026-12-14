@@ -103,7 +103,7 @@ def main(argv: list[str] | None = None) -> int:
                 for line in u["interpretation"]:
                     print("  " + line)
                 _print_result(res, args.verbose)
-                print("\n" + narrate(res, client)["text"])
+                print("\n" + narrate(res, client, ds)["text"])
         elif args.cmd == "match-many":
             with open(args.file, encoding="utf-8") as fh:
                 reqs = [Requirement.from_dict(x) for x in json.load(fh)]

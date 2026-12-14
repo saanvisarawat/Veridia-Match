@@ -187,6 +187,11 @@ def load_dataset(path: str | Path = DEFAULT_CSV) -> Dataset:
             else:
                 on_time, source = None, "unknown"
 
+        if cap < min_q:
+            # Cannot even make one minimum order in a month. The engine can never match these (it needs
+            # quantity >= MOQ and capacity >= quantity), but the data owner should confirm the figures.
+            flags.append("CAPACITY_BELOW_MOQ")
+
         founded, export = _int(r.get("founded_year", "")), _int(r.get("export_experience_years", ""))
         if founded and export is not None and export > (2026 - founded):
             flags.append("EXPORT_EXCEEDS_AGE")   # recorded, deliberately NOT used in scoring
