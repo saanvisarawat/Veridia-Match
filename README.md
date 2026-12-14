@@ -21,7 +21,7 @@ The web page (`python -m veridia_match serve`):
 
 Findings worth knowing: the shortlist is stable when the scoring weights are shaken (top-5 overlap 83-87% across 300
 random perturbations) but the single #1 pick is not (it flips in 38-74% of trials), so treat the result as a
-shortlist, not a winner. Full output: `logs/09_weight_sensitivity.log`.
+shortlist, not a winner. 
 
 ## Setup (once), then run it in 60 seconds
 ```bash
@@ -93,6 +93,5 @@ tests/              133 tests (data, validation, rules vs independent oracle, tw
 scripts/            mutation_check.sh (breaks the code 14 ways; tests must catch each)
                     sensitivity.py (are the rankings stable if the weights change?)
                     live_ai_check.py (run the AI features once against a real model; needs your key)
-logs/               captured output of every command above
 NOTE.md             the two-page design note
 ```
